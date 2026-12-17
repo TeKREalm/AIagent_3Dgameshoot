@@ -13,6 +13,7 @@ export interface PlayerInputCallbacks {
   onUseMedkit: () => void;
   onSlotChange: (slot: WeaponSlot) => void;
   onPointerLockChange: (locked: boolean) => void;
+  onSpectateNext: () => void;
 }
 
 export class PlayerController {
@@ -33,6 +34,7 @@ export class PlayerController {
   private callbacks: PlayerInputCallbacks;
   public shopOpen = false;
   public inMatch = false;
+  public isDead = false;
 
   constructor(canvas: HTMLCanvasElement, callbacks: PlayerInputCallbacks) {
     this.canvas = canvas;
@@ -119,6 +121,13 @@ export class PlayerController {
         return;
       }
       if (this.shopOpen) return;
+
+      // 陣亡時按空白鍵切換觀戰下一位存活隊友
+      if (this.isDead && e.code === 'Space') {
+        e.preventDefault();
+        if (!e.repeat) this.callbacks.onSpectateNext();
+        return;
+      }
 
       this.keys.add(e.code);
 

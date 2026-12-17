@@ -66,6 +66,8 @@ class TacticalShooterGame {
   private lastFrameTime = performance.now();
   private lastNetSyncTime = 0;
   private lastPoseSendTime = 0;
+  private spectateTargetId: string | null = null;
+  private wasLocalAlive = true;
 
   constructor() {
     // 1. Three.js setup
@@ -180,7 +182,8 @@ class TacticalShooterGame {
       onBuyPreset: (presetId) => this.handleLocalBuy('preset', presetId),
       onClose: () => {
         this.controller.shopOpen = false;
-        if (this.match.phase !== 'lobby') {
+        const local = this.players.get(this.room.localId);
+        if (this.match.phase !== 'lobby' && local?.alive) {
           this.controller.requestLock();
         }
       },
@@ -194,9 +197,14 @@ class TacticalShooterGame {
       onScoreboardChange: (open) => this.hudUI.setScoreboardOpen(open),
       onUseMedkit: () => this.handleLocalMedkit(),
       onSlotChange: () => {},
+      onSpectateNext: () => this.cycleSpectateTarget(),
       onPointerLockChange: (locked) => {
-        if (this.match.phase !== 'lobby' && !this.shopUI.isOpen) {
+        const local = this.players.get(this.room.localId);
+        const isAlive = local ? local.alive : true;
+        if (this.match.phase !== 'lobby' && !this.shopUI.isOpen && isAlive) {
           this.hudUI.setLockOverlayVisible(!locked);
+        } else if (!isAlive) {
+          this.hudUI.setLockOverlayVisible(false);
         }
       },
     });
@@ -242,6 +250,31 @@ class TacticalShooterGame {
       sound.muted = !sound.muted;
       muteBtn.textContent = sound.muted ? '🔇' : '🔊';
     });
+
+    document.getElementById('btn-spectate-next')!.addEventListener('click', () => {
+      this.cycleSpectateTarget();
+    });
+  }
+
+  private getLivingTeammates(local: PlayerState): PlayerState[] {
+    return [...this.players.values()]
+      .filter((p) => p.alive && p.team === local.team && p.id !== local.id)
+      .sort((a, b) => a.joinOrder - b.joinOrder || a.id.localeCompare(b.id));
+  }
+
+  private cycleSpectateTarget() {
+    const local = this.players.get(this.room.localId);
+    if (!local || local.alive) return;
+    const mates = this.getLivingTeammates(local);
+    if (mates.length === 0) {
+      this.spectateTargetId = null;
+      this.showToast('目前沒有其他存活隊友可觀戰');
+      return;
+    }
+    const curIdx = mates.findIndex((m) => m.id === this.spectateTargetId);
+    const next = mates[(curIdx + 1) % mates.length];
+    this.spectateTargetId = next.id;
+    this.showToast(`切換觀戰：${next.isBot ? '[AI] ' : ''}${next.name}`);
   }
 
   private syncLobbyPreviewMap() {
@@ -367,6 +400,9 @@ class TacticalShooterGame {
     this.lobbyUI.hide();
     this.hudUI.show();
     this.controller.inMatch = true;
+    this.controller.isDead = false;
+    this.wasLocalAlive = true;
+    this.spectateTargetId = null;
     this.controller.resetCameraState(this.camera);
 
     // 立即將第一人稱鏡頭對齊出生點正前方（避免任何殘留的大廳環繞鏡頭角度）
@@ -458,7 +494,10 @@ class TacticalShooterGame {
   private returnToLobbyLocal() {
     this.match.phase = 'lobby';
     this.controller.inMatch = false;
+    this.controller.isDead = false;
     this.controller.shopOpen = false;
+    this.wasLocalAlive = true;
+    this.spectateTargetId = null;
     this.controller.releaseLock();
     this.shopUI.close();
     this.hudUI.hide();
@@ -943,15 +982,74 @@ class TacticalShooterGame {
 
     const { isMoving } = this.controller.update(local, this.camera, this.currentMap, dt, canMove, canShoot);
 
-    // Spectator overhead camera when dead
+    // 偵測陣亡／復活狀態切換：陣亡立即釋放游標鎖定、不跳暫停遮罩；復活時恢復視角與控制
+    if (this.wasLocalAlive && !local.alive) {
+      this.wasLocalAlive = false;
+      this.controller.isDead = true;
+      if (this.shopUI.isOpen) this.shopUI.close();
+      this.controller.releaseLock();
+      this.hudUI.setLockOverlayVisible(false);
+    } else if (!this.wasLocalAlive && local.alive) {
+      this.wasLocalAlive = true;
+      this.controller.isDead = false;
+      this.spectateTargetId = null;
+      this.controller.resetCameraState(this.camera);
+      this.camera.position.set(local.x, local.y + 1.56, local.z);
+      this.camera.rotation.set(0, local.yaw, 0, 'YXZ');
+      if (!this.controller.pointerLocked && !this.shopUI.isOpen) {
+        this.hudUI.setLockOverlayVisible(true);
+      }
+    }
+
+    // 陣亡觀戰鏡頭：有存活隊友時跟隨觀戰（空白鍵切換），無存活隊友時環繞俯瞰
+    let spectateTarget: PlayerState | null = null;
+    let spectateIdx = 0;
+    let spectateCount = 0;
     if (!local.alive) {
-      this.orbitAngle += dt * 0.25;
-      this.camera.position.set(
-        local.x + Math.cos(this.orbitAngle) * 14,
-        local.y + 11,
-        local.z + Math.sin(this.orbitAngle) * 14
-      );
-      this.camera.lookAt(local.x, local.y + 1, local.z);
+      const mates = this.getLivingTeammates(local);
+      spectateCount = mates.length;
+      if (mates.length > 0) {
+        let idx = mates.findIndex((m) => m.id === this.spectateTargetId);
+        if (idx === -1) {
+          idx = 0;
+          this.spectateTargetId = mates[0].id;
+        }
+        spectateIdx = idx;
+        spectateTarget = mates[idx];
+
+        const eyeH = spectateTarget.crouch ? 1.05 : 1.56;
+        const eyePos = { x: spectateTarget.x, y: spectateTarget.y + eyeH, z: spectateTarget.z };
+        const fwd = this.combat.yawPitchToDir(spectateTarget.yaw, spectateTarget.pitch * 0.65);
+        const rawBackX = Math.sin(spectateTarget.yaw);
+        const rawBackY = 0.3;
+        const rawBackZ = Math.cos(spectateTarget.yaw);
+        const bLen = Math.hypot(rawBackX, rawBackY, rawBackZ) || 1;
+        const backDir = { x: rawBackX / bLen, y: rawBackY / bLen, z: rawBackZ / bLen };
+        const wallCheck = this.currentMap.raycast(eyePos, backDir, 3.1, 'vision');
+        const camDist = wallCheck.hit ? Math.max(0.45, wallCheck.dist - 0.35) : 2.9;
+
+        this.camera.up.set(0, 1, 0);
+        this.camera.position.set(
+          eyePos.x + backDir.x * camDist,
+          eyePos.y + backDir.y * camDist,
+          eyePos.z + backDir.z * camDist
+        );
+        this.camera.lookAt(
+          eyePos.x + fwd.x * 14,
+          eyePos.y + fwd.y * 14,
+          eyePos.z + fwd.z * 14
+        );
+      } else {
+        this.spectateTargetId = null;
+        this.orbitAngle += dt * 0.25;
+        this.camera.up.set(0, 1, 0);
+        this.camera.position.set(
+          local.x + Math.cos(this.orbitAngle) * 14,
+          local.y + 11,
+          local.z + Math.sin(this.orbitAngle) * 14
+        );
+        this.camera.lookAt(local.x, local.y + 1, local.z);
+      }
     }
 
     // Update first-person 3D weapon viewmodel
@@ -1048,7 +1146,10 @@ class TacticalShooterGame {
       this.cashSystem.pickups,
       this.killFeed,
       this.controller.scopeLevel > 0,
-      this.room.hostId
+      this.room.hostId,
+      spectateTarget,
+      spectateIdx,
+      spectateCount
     );
 
     this.renderer.render(this.scene, this.camera);

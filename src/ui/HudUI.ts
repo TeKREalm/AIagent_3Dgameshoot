@@ -32,6 +32,8 @@ export class HudUI {
   private bannerTitle = document.getElementById('banner-title')!;
   private bannerSub = document.getElementById('banner-sub')!;
   private spectateBar = document.getElementById('spectate-bar')!;
+  private spectateInfo = document.getElementById('spectate-info')!;
+  private spectateNextBtn = document.getElementById('btn-spectate-next')!;
 
   private progressWrap = document.getElementById('progress-bar-wrap')!;
   private progressLabel = document.getElementById('progress-label')!;
@@ -111,7 +113,10 @@ export class HudUI {
     cashPickups: CashPickup[],
     killFeed: KillFeedEntry[],
     isScoped: boolean,
-    hostId: string
+    hostId: string,
+    spectateTarget: PlayerState | null,
+    spectateIdx: number,
+    spectateCount: number
   ) {
     const nowMs = performance.now();
     const now = nowMs / 1000;
@@ -204,10 +209,23 @@ export class HudUI {
       this.progressWrap.classList.add('hidden');
     }
 
-    // Scope & Crosshair
+    // Scope & Crosshair & Spectate bar
     this.scopeOverlay.classList.toggle('hidden', !isScoped || !local.alive);
     this.crosshairEl.classList.toggle('hidden', isScoped || !local.alive);
     this.spectateBar.classList.toggle('hidden', local.alive);
+    if (!local.alive) {
+      if (spectateTarget) {
+        const mateWpnId = getActiveWeaponId(spectateTarget);
+        const mateWpnName = mateWpnId ? WEAPONS[mateWpnId].shortName : '無武器';
+        const aiTag = spectateTarget.isBot ? '[AI] ' : '';
+        this.spectateInfo.textContent = `👁 觀戰隊友 (${spectateIdx + 1}/${spectateCount})：${aiTag}${spectateTarget.name} ｜ HP ${spectateTarget.hp} · 護甲 ${spectateTarget.armor} · $${spectateTarget.cash.toLocaleString()} · ${mateWpnName}（游標已解鎖，可點右上角離開）`;
+        this.spectateNextBtn.classList.toggle('hidden', spectateCount <= 1);
+      } else {
+        this.spectateInfo.textContent =
+          '💀 你已陣亡（無存活隊友）— 等待下回合或復活（游標已解鎖，可點擊右上角「離開」）';
+        this.spectateNextBtn.classList.add('hidden');
+      }
+    }
 
     // Hit marker fade
     if (nowMs > this.hitMarkerHideAt) {
