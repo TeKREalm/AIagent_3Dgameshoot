@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>STRIKE ZONE 3D — 1v電腦 · 1v1~5v5 戰術射擊</title>
-    <script type="module" crossorigin src="./assets/index-RXuKesgV.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BABq6myl.css">
+    <script type="module" crossorigin src="./assets/index-D4nY_rZj.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-sXBTA0EN.css">
   </head>
   <body>
     <canvas id="game-canvas"></canvas>
@@ -38,6 +38,18 @@
             <span id="room-status-text">單機離線模式</span>
             <button id="btn-copy-invite" class="btn btn-mini hidden">複製邀請連結</button>
           </div>
+        </section>
+
+        <!-- 已開房間列表（一鍵選擇加入） -->
+        <section class="open-rooms-panel">
+          <div class="open-rooms-head">
+            <div class="open-rooms-title">
+              <span>🌐 已開房間列表（點選直接加入）</span>
+              <span id="open-rooms-count" class="badge">0 間</span>
+            </div>
+            <button id="btn-refresh-rooms" class="btn btn-secondary btn-sm">🔄 重新整理</button>
+          </div>
+          <div id="open-rooms-list" class="open-rooms-list"></div>
         </section>
 
         <div class="lobby-grid">
@@ -139,6 +151,7 @@
             <span><b>Ctrl/C</b> 蹲下</span>
             <span><b>左鍵</b> 開火</span>
             <span><b>右鍵</b> 狙擊開鏡</span>
+            <span><b>中鍵拖曳/點擊</b> 微調視角/回正前方</span>
             <span><b>1/2/3/4</b> 換武器/手榴彈</span>
             <span><b>R</b> 換彈</span>
             <span><b>B</b> 買武器商店</span>
@@ -213,6 +226,7 @@
       </div>
 
       <div id="spectate-bar" class="spectate-bar hidden">你已陣亡 — 等待下一回合或復活...</div>
+      <div id="finetune-bar" class="finetune-bar hidden">🎯 滑鼠中鍵精細微調視角中（放開結束 · 單擊中鍵水平回正）</div>
       <div id="progress-bar-wrap" class="progress-bar-wrap hidden">
         <span id="progress-label">換彈中...</span>
         <div class="progress-track"><div id="progress-fill"></div></div>
