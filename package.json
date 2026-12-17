@@ -1,0 +1,21 @@
+{
+  "name": "shootgame-3d-tactical",
+  "version": "1.0.0",
+  "private": true,
+  "description": "3D Tactical Web FPS supporting 1vAI and 1v1~5v5 asymmetric P2P multiplayer with host migration, 6 CS-scale maps, full weapon & economy system.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "peerjs": "^1.5.4",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.170.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.5"
+  }
+}
