@@ -417,13 +417,27 @@ input:focus, select:focus {
 
 .settings-row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 8px;
 }
 .setting-field {
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+.setting-field input[type='number'] {
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid var(--border);
+  color: #4ade80;
+  font-weight: 700;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  outline: none;
+}
+.setting-field input[type='number']:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 .setting-field label {
   font-size: 0.78rem;

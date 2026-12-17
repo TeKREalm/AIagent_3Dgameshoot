@@ -1,3 +1,4 @@
+import { clampCash } from '../config/economy';
 import { MAP_METADATA } from '../maps';
 import { OpenRoomEntry } from '../net/RoomDirectory';
 import { RoomManager } from '../net/RoomManager';
@@ -27,6 +28,8 @@ export class LobbyUI {
   private selMode = document.getElementById('sel-gamemode') as HTMLSelectElement;
   private selTarget = document.getElementById('sel-target') as HTMLSelectElement;
   private selDiff = document.getElementById('sel-difficulty') as HTMLSelectElement;
+  private startCashInput = document.getElementById('input-start-cash') as HTMLInputElement;
+  private startCashBadge = document.getElementById('lobby-start-cash-badge')!;
   private startBtn = document.getElementById('btn-start-match') as HTMLButtonElement;
 
   private redDec = document.getElementById('btn-red-dec') as HTMLButtonElement;
@@ -137,6 +140,16 @@ export class LobbyUI {
     this.selDiff.addEventListener('change', () => {
       this.room.updateConfig({ difficulty: this.selDiff.value as Difficulty });
     });
+
+    const commitStartCash = (normalizeInput: boolean) => {
+      const raw = this.startCashInput.value.trim();
+      const parsed = raw === '' ? 0 : Number(raw);
+      const clamped = clampCash(Number.isNaN(parsed) ? 5000 : parsed);
+      if (normalizeInput) this.startCashInput.value = String(clamped);
+      this.room.updateConfig({ startCash: clamped });
+    };
+    this.startCashInput.addEventListener('input', () => commitStartCash(false));
+    this.startCashInput.addEventListener('change', () => commitStartCash(true));
 
     this.startBtn.addEventListener('click', () => {
       if (!this.room.isHost) return;
@@ -269,9 +282,14 @@ export class LobbyUI {
     this.selMode.disabled = !isHost;
     this.selTarget.disabled = !isHost;
     this.selDiff.disabled = !isHost;
+    this.startCashInput.disabled = !isHost;
     this.selMode.value = cfg.gameMode;
     this.selTarget.value = String(cfg.targetRounds);
     this.selDiff.value = cfg.difficulty;
+    if (document.activeElement !== this.startCashInput) {
+      this.startCashInput.value = String(cfg.startCash);
+    }
+    this.startCashBadge.textContent = `起始資金 $${cfg.startCash.toLocaleString()}`;
 
     document.querySelectorAll('#team-presets .chip').forEach((el) => {
       (el as HTMLButtonElement).disabled = !isHost;

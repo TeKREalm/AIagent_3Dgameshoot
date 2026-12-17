@@ -1,6 +1,7 @@
 export const ECONOMY = {
   START_CASH: 5000,
-  MAX_CASH: 30000,
+  MIN_START_CASH: 0,
+  MAX_CASH: 9999999,
 
   KILL_REWARD: 1500,
   HEADSHOT_BONUS: 400,
@@ -38,7 +39,8 @@ export const ECONOMY = {
 } as const;
 
 export function clampCash(val: number): number {
-  return Math.max(0, Math.min(ECONOMY.MAX_CASH, Math.round(val)));
+  if (!Number.isFinite(val)) return ECONOMY.START_CASH;
+  return Math.max(ECONOMY.MIN_START_CASH, Math.min(ECONOMY.MAX_CASH, Math.floor(val)));
 }
 
 export function calcLossReward(lossStreak: number): number {

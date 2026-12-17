@@ -1,4 +1,5 @@
 import Peer, { DataConnection } from 'peerjs';
+import { ECONOMY, clampCash } from '../config/economy';
 import {
   CashPickup,
   KillFeedEntry,
@@ -103,6 +104,7 @@ export class RoomManager {
     targetRounds: 5,
     targetKills: 25,
     difficulty: 'normal',
+    startCash: ECONOMY.START_CASH,
   };
   public inMatch = false;
 
@@ -516,9 +518,10 @@ export class RoomManager {
   public updateConfig(patch: Partial<RoomConfig>) {
     if (!this.isHost) return;
     this.config = { ...this.config, ...patch };
-    // Clamp team counts 1..5
+    // Clamp team counts 1..5 and startCash 0..9999999
     this.config.redCount = Math.max(1, Math.min(5, this.config.redCount));
     this.config.blueCount = Math.max(1, Math.min(5, this.config.blueCount));
+    this.config.startCash = clampCash(this.config.startCash);
 
     if (this.mode === 'online') {
       this.broadcast({ type: 'CONFIG_UPDATE', config: this.config });
