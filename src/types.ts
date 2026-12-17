@@ -93,6 +93,7 @@ export interface RoomConfig {
   targetRounds: number; // 3 | 5 | 7
   targetKills: number; // for deathmatch, e.g. 25
   difficulty: Difficulty;
+  startCash: number; // 0..9999999 (default 5000)
 }
 
 export interface RoomMember {

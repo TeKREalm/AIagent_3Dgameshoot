@@ -320,7 +320,7 @@ class TacticalShooterGame {
       hasHelmet: false,
       shieldHp: 0,
       maxShieldHp: 220,
-      cash: ECONOMY.START_CASH, // 起始 $5,000!
+      cash: clampCash(this.room.config.startCash), // 預設 $5,000，可自訂 0 ~ 9,999,999!
       kills: 0,
       deaths: 0,
       assists: 0,
@@ -385,7 +385,7 @@ class TacticalShooterGame {
           : now + 600,
       winnerTeam: null,
       bannerText: `地圖：${this.currentMap.def.name}`,
-      bannerSub: '起始資金 $5,000 — 請購買小槍、小刀或一鍵開局配裝！',
+      bannerSub: `起始資金 $${this.room.config.startCash.toLocaleString()} — 請購買裝備或使用一鍵開局配裝！`,
     };
 
     this.placePlayersAtSpawns(true);
@@ -412,9 +412,9 @@ class TacticalShooterGame {
       this.camera.rotation.set(0, localPlayer.yaw, 0, 'YXZ');
     }
 
-    // Auto-open Shop at Round 1 start so players immediately buy with $5,000!
+    // Auto-open Shop at Round 1 start so players immediately buy with starting cash!
     this.openShop();
-    this.showToast(`已進入「${this.currentMap.def.name}」，開局 $5,000 裝備選購中！`);
+    this.showToast(`已進入「${this.currentMap.def.name}」，開局 $${this.room.config.startCash.toLocaleString()} 裝備選購中！`);
   }
 
   private ensureTeamBotFill() {
