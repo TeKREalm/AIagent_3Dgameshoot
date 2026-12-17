@@ -1,0 +1,18 @@
+{
+  "name": "metro-3d-game",
+  "version": "1.0.0",
+  "private": true,
+  "description": "台北捷運 3D 漫遊遊戲 - Taiwan Taipei Metro 3D Explorer",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "three": "^0.172.0"
+  },
+  "devDependencies": {
+    "vite": "^6.2.0"
+  }
+}

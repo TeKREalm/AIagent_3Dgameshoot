@@ -1,336 +1,167 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>STRIKE ZONE 3D — 1v電腦 · 1v1~5v5 戰術射擊</title>
-    <script type="module" crossorigin src="./assets/index-DoBU8k_i.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-sXBTA0EN.css">
-  </head>
-  <body>
-    <canvas id="game-canvas"></canvas>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>台北捷運 3D 漫遊 | Taipei Metro 3D Explorer</title>
+  <link rel="stylesheet" href="./src/styles.css" />
+</head>
+<body>
+  <!-- Full-viewport 3D WebGL Canvas container -->
+  <div id="canvas-container"></div>
 
-    <!-- ===== 大廳介面 (Lobby) ===== -->
-    <div id="lobby-screen" class="overlay-screen">
-      <div class="lobby-shell">
-        <header class="lobby-header">
-          <div>
-            <h1 class="brand-title">STRIKE ZONE <span>3D</span></h1>
-            <p class="brand-sub">1v電腦 · 1v1～5v5 不對稱戰術射擊 · 6張CS規格地圖 · 免架服P2P開房</p>
-          </div>
-          <div class="player-name-box">
-            <label for="player-name-input">玩家暱稱</label>
-            <input id="player-name-input" type="text" maxlength="14" value="戰術特工" placeholder="輸入暱稱" />
-          </div>
-        </header>
-
-        <!-- 連線模式列 -->
-        <section class="net-bar">
-          <div class="net-actions">
-            <button id="btn-mode-offline" class="btn btn-primary">單機 1v電腦 / 自訂</button>
-            <button id="btn-create-room" class="btn btn-accent">建立線上房間 (P2P)</button>
-            <div class="join-box">
-              <input id="room-code-input" type="text" maxlength="10" placeholder="輸入房號 如 SG-7492" />
-              <button id="btn-join-room" class="btn btn-secondary">加入房間</button>
-            </div>
-          </div>
-          <div class="room-info-pill" id="room-info-pill">
-            <span id="room-status-text">單機離線模式</span>
-            <button id="btn-copy-invite" class="btn btn-mini hidden">複製邀請連結</button>
-          </div>
-        </section>
-
-        <!-- 已開房間列表（一鍵選擇加入） -->
-        <section class="open-rooms-panel">
-          <div class="open-rooms-head">
-            <div class="open-rooms-title">
-              <span>🌐 已開房間列表（點選直接加入）</span>
-              <span id="open-rooms-count" class="badge">0 間</span>
-            </div>
-            <button id="btn-refresh-rooms" class="btn btn-secondary btn-sm">🔄 重新整理</button>
-          </div>
-          <div id="open-rooms-list" class="open-rooms-list"></div>
-        </section>
-
-        <div class="lobby-grid">
-          <!-- 左欄：隊伍人數（不對稱）與成員名單 -->
-          <section class="panel">
-            <div class="panel-head">
-              <h2>隊伍配置（支援不對稱對決）</h2>
-              <span id="host-badge" class="badge badge-gold">👑 你是房主</span>
-            </div>
-
-            <div class="preset-row" id="team-presets">
-              <button class="chip" data-r="1" data-b="1">1v1</button>
-              <button class="chip" data-r="1" data-b="3">1v3 電腦</button>
-              <button class="chip" data-r="1" data-b="5">1v5 挑戰</button>
-              <button class="chip" data-r="2" data-b="5">2v5 不對稱</button>
-              <button class="chip" data-r="3" data-b="3">3v3</button>
-              <button class="chip" data-r="5" data-b="5">5v5 經典</button>
-            </div>
-
-            <div class="teams-split">
-              <!-- 紅隊 -->
-              <div class="team-col team-red">
-                <div class="team-head">
-                  <span class="team-label">紅隊 ALPHA</span>
-                  <div class="stepper">
-                    <button id="btn-red-dec" class="step-btn">-</button>
-                    <strong id="red-count-val">1</strong>
-                    <button id="btn-red-inc" class="step-btn">+</button>
-                  </div>
-                </div>
-                <ul id="red-roster" class="roster-list"></ul>
-                <button id="btn-join-red" class="btn btn-red-outline btn-sm">切換至紅隊</button>
-              </div>
-
-              <div class="vs-divider">VS</div>
-
-              <!-- 藍隊 -->
-              <div class="team-col team-blue">
-                <div class="team-head">
-                  <span class="team-label">藍隊 BRAVO</span>
-                  <div class="stepper">
-                    <button id="btn-blue-dec" class="step-btn">-</button>
-                    <strong id="blue-count-val">3</strong>
-                    <button id="btn-blue-inc" class="step-btn">+</button>
-                  </div>
-                </div>
-                <ul id="blue-roster" class="roster-list"></ul>
-                <button id="btn-join-blue" class="btn btn-blue-outline btn-sm">切換至藍隊</button>
-              </div>
-            </div>
-
-            <p class="hint-text">
-              ※ 未填滿的空位自動由 AI 電腦補位；線上房主由開房第 1 人擔任，離開時自動移交給最早進來的真人玩家。
-            </p>
-
-            <!-- 賽制與難度 -->
-            <div class="settings-row">
-              <div class="setting-field">
-                <label for="sel-gamemode">對戰模式</label>
-                <select id="sel-gamemode">
-                  <option value="round">回合制（CS 戰術）</option>
-                  <option value="deathmatch">死鬥計分制（陣亡快速復活）</option>
-                </select>
-              </div>
-              <div class="setting-field">
-                <label for="sel-target">勝利目標</label>
-                <select id="sel-target">
-                  <option value="3">先贏 3 回合 / 15 殺</option>
-                  <option value="5" selected>先贏 5 回合 / 25 殺</option>
-                  <option value="7">先贏 7 回合 / 40 殺</option>
-                </select>
-              </div>
-              <div class="setting-field">
-                <label for="sel-difficulty">AI 電腦難度</label>
-                <select id="sel-difficulty">
-                  <option value="easy">簡單（新手練槍）</option>
-                  <option value="normal" selected>普通（標準對戰）</option>
-                  <option value="hard">困難（競技高手）</option>
-                </select>
-              </div>
-            </div>
-          </section>
-
-          <!-- 右欄：6張主題地圖 + 隨機選擇 -->
-          <section class="panel">
-            <div class="panel-head">
-              <h2>選擇地圖（6 張主題 + 隨機）</h2>
-              <span class="badge">起始資金 $5,000</span>
-            </div>
-            <div id="map-grid" class="map-grid"></div>
-            <div id="map-detail-box" class="map-detail-box"></div>
-          </section>
-        </div>
-
-        <footer class="lobby-footer">
-          <div class="controls-mini">
-            <span><b>WASD</b> 移動</span>
-            <span><b>空白</b> 跳躍</span>
-            <span><b>Ctrl/C</b> 蹲下</span>
-            <span><b>左鍵</b> 開火</span>
-            <span><b>右鍵</b> 狙擊開鏡</span>
-            <span><b>中鍵拖曳/點擊</b> 微調視角/回正前方</span>
-            <span><b>1/2/3/4</b> 換武器/手榴彈</span>
-            <span><b>R</b> 換彈</span>
-            <span><b>B</b> 買武器商店</span>
-            <span><b>H</b> 急救包</span>
-            <span><b>Tab</b> 記分板</span>
-          </div>
-          <button id="btn-start-match" class="btn btn-start">開始對戰</button>
-        </footer>
+  <!-- Top HUD Bar: Brand, LED Marquee, EasyCard & Stamps -->
+  <header class="top-bar">
+    <div class="brand-card glass">
+      <div class="metro-logo">🚇</div>
+      <div>
+        <div class="brand-title">台北捷運 3D 漫遊</div>
+        <div class="brand-sub" id="rank-label">🎫 捷運新手 · 1 / 31 站</div>
       </div>
     </div>
 
-    <!-- ===== 戰鬥 HUD ===== -->
-    <div id="hud-layer" class="hidden">
-      <!-- 閃光白屏與受擊紅暈 -->
-      <div id="flash-overlay"></div>
-      <div id="damage-vignette"></div>
-      <div id="damage-indicator"></div>
-
-      <!-- 狙擊開鏡遮罩 -->
-      <div id="scope-overlay" class="hidden">
-        <div class="scope-line-h"></div>
-        <div class="scope-line-v"></div>
-        <div class="scope-ring"></div>
-      </div>
-
-      <!-- 頂部比分與階段計時 -->
-      <div class="hud-top">
-        <div class="score-pill score-red">
-          <span class="lbl">ALPHA</span>
-          <strong id="hud-red-score">0</strong>
-        </div>
-        <div class="match-clock">
-          <div id="hud-phase-label" class="phase-tag">準備購物</div>
-          <div id="hud-timer" class="timer-val">00:10</div>
-          <div id="hud-map-floor" class="map-floor-tag">4F 百貨公司 · 1F</div>
-        </div>
-        <div class="score-pill score-blue">
-          <strong id="hud-blue-score">0</strong>
-          <span class="lbl">BRAVO</span>
-        </div>
-      </div>
-
-      <!-- 左上雷達小地圖 -->
-      <div class="radar-box">
-        <canvas id="radar-canvas" width="164" height="164"></canvas>
-        <div class="radar-legend">●隊友 <span class="gold">$現金</span></div>
-      </div>
-
-      <!-- 右上擊殺播報與音效鈕 -->
-      <div class="hud-top-right">
-        <div class="hud-quick-btns">
-          <button id="btn-mute-audio" class="mini-hud-btn" title="切換音效">🔊</button>
-          <button id="btn-open-shop-hud" class="mini-hud-btn">🛒 商店 [B]</button>
-          <button id="btn-leave-match" class="mini-hud-btn danger">離開</button>
-        </div>
-        <div id="kill-feed" class="kill-feed"></div>
-      </div>
-
-      <!-- 中央準星與提示橫幅 -->
-      <div id="crosshair">
-        <div class="ch-line ch-top"></div>
-        <div class="ch-line ch-bottom"></div>
-        <div class="ch-line ch-left"></div>
-        <div class="ch-line ch-right"></div>
-        <div class="ch-dot"></div>
-        <div id="hit-marker" class="hit-marker"></div>
-      </div>
-
-      <div id="center-banner" class="center-banner hidden">
-        <div id="banner-title" class="banner-title"></div>
-        <div id="banner-sub" class="banner-sub"></div>
-      </div>
-
-      <div id="spectate-bar" class="spectate-bar hidden">你已陣亡 — 等待下一回合或復活...</div>
-      <div id="finetune-bar" class="finetune-bar hidden">🎯 滑鼠中鍵精細微調視角中（放開結束 · 單擊中鍵水平回正）</div>
-      <div id="progress-bar-wrap" class="progress-bar-wrap hidden">
-        <span id="progress-label">換彈中...</span>
-        <div class="progress-track"><div id="progress-fill"></div></div>
-      </div>
-
-      <!-- 左下：血條、護甲、盾牌、金錢 -->
-      <div class="hud-bottom-left">
-        <div class="cash-display">
-          <span class="cash-sym">$</span><strong id="hud-cash">5,000</strong>
-          <span id="hud-cash-pop" class="cash-pop"></span>
-        </div>
-        <div class="stat-bar-row">
-          <span class="stat-icon hp-icon">✚</span>
-          <div class="bar-track"><div id="hud-hp-bar" class="bar-fill hp-fill" style="width:100%"></div></div>
-          <strong id="hud-hp-val">100</strong>
-        </div>
-        <div class="stat-bar-row">
-          <span class="stat-icon ap-icon">🛡</span>
-          <div class="bar-track"><div id="hud-ap-bar" class="bar-fill ap-fill" style="width:0%"></div></div>
-          <strong id="hud-ap-val">0</strong>
-        </div>
-        <div id="hud-shield-row" class="stat-bar-row hidden">
-          <span class="stat-icon sh-icon">🔰</span>
-          <div class="bar-track"><div id="hud-sh-bar" class="bar-fill sh-fill" style="width:100%"></div></div>
-          <strong id="hud-sh-val">220</strong>
-        </div>
-        <div class="medkit-hint">按 <b>[H]</b> 急救包：<strong id="hud-medkits">0</strong>　|　按 <b>[B]</b> 買槍</div>
-      </div>
-
-      <!-- 右下：武器、彈藥、欄位 -->
-      <div class="hud-bottom-right">
-        <div id="hud-weapon-name" class="weapon-title">備用折疊刀</div>
-        <div class="ammo-display">
-          <strong id="hud-ammo-mag">—</strong>
-          <span id="hud-ammo-res">/ —</span>
-        </div>
-        <div id="hud-slots" class="slots-bar"></div>
-      </div>
-
-      <!-- 點擊鎖定游標遮罩 -->
-      <div id="lock-overlay" class="lock-overlay hidden">
-        <div class="lock-card">
-          <h3>點擊畫面開始瞄準射擊</h3>
-          <p>按 <b>ESC</b> 暫停游標 · 按 <b>B</b> 開啟武器商店 · 按 <b>Tab</b> 檢視記分板</p>
-          <div class="lock-actions">
-            <button id="btn-resume-play" class="btn btn-primary">繼續對戰</button>
-            <button id="btn-shop-from-pause" class="btn btn-accent">武器商店 [B]</button>
-            <button id="btn-back-lobby-pause" class="btn btn-secondary">返回大廳</button>
-          </div>
-        </div>
+    <!-- Authentic Taipei MRT In-Train LED Marquee Display -->
+    <div class="led-display glass" id="led-display">
+      <div class="led-dot" id="led-line-dot"></div>
+      <div class="led-text-wrap">
+        <div class="led-main" id="led-main">歡迎搭乘台北捷運 · 目前停靠：台北車站</div>
+        <div class="led-sub" id="led-sub">點擊 3D 車站、左側列車或「捷運路網圖」即可出發！</div>
       </div>
     </div>
 
-    <!-- ===== 武器與道具商店 (按 B) ===== -->
-    <div id="shop-modal" class="modal-backdrop hidden">
-      <div class="shop-shell">
-        <div class="shop-header">
-          <div>
-            <h2>戰術軍火商店 <span class="shop-hotkey">[B]</span></h2>
-            <p class="shop-sub">開局資金 $5,000（可買小槍+小刀），擊殺與撿取場上現金可解鎖重火力！</p>
-          </div>
-          <div class="shop-cash-box">
-            可用資金：<strong id="shop-cash-val">$5,000</strong>
-            <button id="btn-close-shop" class="btn btn-primary btn-sm">返回戰場 [B]</button>
-          </div>
+    <!-- EasyCard + Action Buttons -->
+    <div class="top-right">
+      <div class="easycard glass" id="easycard-widget" title="點擊免費加值悠遊卡 NT$200">
+        <span class="ec-chip">💳</span>
+        <div>
+          <div class="ec-label">悠遊卡餘額</div>
+          <div class="ec-value" id="easycard-balance">NT$ 500</div>
         </div>
+        <button class="ec-topup" id="btn-topup">+加值</button>
+      </div>
+      <button class="icon-btn glass" id="btn-map" title="開啟互動台灣捷運路網圖 (M)">🗺️ 捷運圖</button>
+      <button class="icon-btn glass" id="btn-passport" title="捷運探索集章冊 (P)">📖 集章冊</button>
+      <button class="icon-btn glass" id="btn-audio" title="音效開關">🔊</button>
+    </div>
+  </header>
 
-        <div class="starter-presets">
-          <span class="preset-title">開局一鍵配裝：</span>
-          <div id="shop-presets-list" class="preset-btns"></div>
-        </div>
+  <!-- Left Panel: Current Station Info, Direct Departures & Quick Destinations -->
+  <aside class="station-panel glass" id="station-panel">
+    <div class="panel-header">
+      <div>
+        <div class="station-badges" id="cur-station-badges"></div>
+        <h2 class="station-name" id="cur-station-name">台北車站</h2>
+        <div class="station-en" id="cur-station-en">Taipei Main Station · 中正區</div>
+      </div>
+      <span class="stamp-pill" id="cur-stamp-status">已集章</span>
+    </div>
 
-        <div id="shop-sections" class="shop-sections"></div>
+    <p class="station-desc" id="cur-station-desc"></p>
+    <div class="specialty-tag" id="cur-specialty">🍱 台鐵便當</div>
+
+    <!-- Direct Train Departures from Current Station -->
+    <div class="section-label">🚆 立即搭車（下一站 / 直達方向）</div>
+    <div class="departures-list" id="departures-list"></div>
+
+    <!-- Route Preview Banner (shown when hovering/selecting a distant station) -->
+    <div class="route-box hidden" id="route-box">
+      <div class="route-box-title" id="route-box-title">路線規劃</div>
+      <div class="route-steps" id="route-steps"></div>
+      <div class="route-actions">
+        <span class="route-fare" id="route-fare">票價 NT$ 20</span>
+        <button class="btn-primary" id="btn-start-route">嗶卡出發 🚆</button>
+        <button class="btn-ghost" id="btn-cancel-route">取消</button>
       </div>
     </div>
 
-    <!-- ===== Tab 記分板 ===== -->
-    <div id="scoreboard-modal" class="modal-backdrop hidden">
-      <div class="scoreboard-card">
-        <div class="sb-header">
-          <h3 id="sb-title">戰況記分板</h3>
-          <span id="sb-subtitle"></span>
-        </div>
-        <div class="sb-teams">
-          <div class="sb-col">
-            <h4 class="sb-red">紅隊 ALPHA (<span id="sb-red-score">0</span>)</h4>
-            <table>
-              <thead><tr><th>玩家</th><th>擊殺</th><th>助攻</th><th>死亡</th><th>金錢</th><th>狀態</th></tr></thead>
-              <tbody id="sb-red-body"></tbody>
-            </table>
-          </div>
-          <div class="sb-col">
-            <h4 class="sb-blue">藍隊 BRAVO (<span id="sb-blue-score">0</span>)</h4>
-            <table>
-              <thead><tr><th>玩家</th><th>擊殺</th><th>助攻</th><th>死亡</th><th>金錢</th><th>狀態</th></tr></thead>
-              <tbody id="sb-blue-body"></tbody>
-            </table>
-          </div>
-        </div>
+    <!-- In-transit status card (replaces departures while moving) -->
+    <div class="transit-box hidden" id="transit-box">
+      <div class="transit-header">
+        <span class="pulse-dot"></span>
+        <span id="transit-status">列車行駛中...</span>
       </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="transit-progress"></div>
+      </div>
+      <div class="transit-route-mini" id="transit-route-mini"></div>
+      <button class="btn-ghost btn-stop" id="btn-stop-next">於下一站下車</button>
+    </div>
+  </aside>
+
+  <!-- Right Floating Mission Card -->
+  <aside class="mission-card glass" id="mission-card">
+    <div class="mission-top">
+      <span class="mission-badge">🎯 觀光任務</span>
+      <span class="mission-reward" id="mission-reward">+NT$ 80</span>
+    </div>
+    <div class="mission-title" id="mission-title">打卡台北最高地標</div>
+    <div class="mission-desc" id="mission-desc">搭乘紅線前往「台北101/世貿」</div>
+    <button class="btn-mission-go" id="btn-mission-go">規劃路線前往 →</button>
+  </aside>
+
+  <!-- Bottom Control Bar: Camera Modes, Time of Day, Train Speed -->
+  <footer class="bottom-bar">
+    <div class="control-group glass">
+      <span class="ctrl-label">視角</span>
+      <button class="seg-btn active" data-cam="chase" title="快捷鍵 1">🚂 跟隨列車</button>
+      <button class="seg-btn" data-cam="driver" title="快捷鍵 2">👀 駕駛員視角</button>
+      <button class="seg-btn" data-cam="orbit" title="快捷鍵 3">🛰️ 3D 鳥瞰自由</button>
+      <button class="seg-btn" data-cam="showcase" title="快捷鍵 4">🏛️ 地標環繞</button>
     </div>
 
-    <!-- 浮動通知 Toast -->
-    <div id="toast-container"></div>
+    <div class="control-group glass">
+      <span class="ctrl-label">天色</span>
+      <button class="seg-btn active" data-time="day">☀️ 白天</button>
+      <button class="seg-btn" data-time="sunset">🌅 黃昏</button>
+      <button class="seg-btn" data-time="night">🌃 夜景</button>
+    </div>
 
-  </body>
+    <div class="control-group glass">
+      <span class="ctrl-label">車速</span>
+      <button class="seg-btn active" data-speed="1">1x</button>
+      <button class="seg-btn" data-speed="2">2x</button>
+      <button class="seg-btn" data-speed="3">3x</button>
+    </div>
+  </footer>
+
+  <!-- Interactive 2D Taiwan Taipei Metro Map Modal -->
+  <div class="modal-backdrop hidden" id="map-modal">
+    <div class="modal-window glass map-window">
+      <div class="modal-header">
+        <div>
+          <h3>🗺️ 台北捷運 5 線互動路網圖</h3>
+          <p class="modal-sub">點選任意車站，系統自動規劃最佳轉乘路線並立即搭車！</p>
+        </div>
+        <button class="close-btn" id="close-map">✕</button>
+      </div>
+      <div class="map-legend">
+        <span><i style="background:#0070BD"></i>板南線 BL</span>
+        <span><i style="background:#E3002C"></i>淡水信義線 R</span>
+        <span><i style="background:#008659"></i>松山新店線 G</span>
+        <span><i style="background:#F8B61C"></i>中和新蘆線 O</span>
+        <span><i style="background:#C48C31"></i>文湖線 BR (高架)</span>
+      </div>
+      <div class="svg-map-wrap" id="svg-map-wrap"></div>
+    </div>
+  </div>
+
+  <!-- Stamp Passport Modal -->
+  <div class="modal-backdrop hidden" id="passport-modal">
+    <div class="modal-window glass passport-window">
+      <div class="modal-header">
+        <div>
+          <h3>📖 台北捷運 31 站探索集章冊</h3>
+          <p class="modal-sub" id="passport-progress-text">已解鎖 1 / 31 個車站印章</p>
+        </div>
+        <button class="close-btn" id="close-passport">✕</button>
+      </div>
+      <div class="passport-grid" id="passport-grid"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
 </html>
