@@ -129,6 +129,10 @@
                   <option value="hard">困難（競技高手）</option>
                 </select>
               </div>
+              <div class="setting-field">
+                <label for="input-start-cash">起始資金 ($0~9,999,999)</label>
+                <input id="input-start-cash" type="number" min="0" max="9999999" step="500" value="5000" />
+              </div>
             </div>
           </section>
 
@@ -136,7 +140,7 @@
           <section class="panel">
             <div class="panel-head">
               <h2>選擇地圖（6 張主題 + 隨機）</h2>
-              <span class="badge">起始資金 $5,000</span>
+              <span id="lobby-start-cash-badge" class="badge">起始資金 $5,000</span>
             </div>
             <div id="map-grid" class="map-grid"></div>
             <div id="map-detail-box" class="map-detail-box"></div>
@@ -288,7 +292,7 @@
         <div class="shop-header">
           <div>
             <h2>戰術軍火商店 <span class="shop-hotkey">[B]</span></h2>
-            <p class="shop-sub">開局資金 $5,000（可買小槍+小刀），擊殺與撿取場上現金可解鎖重火力！</p>
+            <p class="shop-sub">起始資金預設 $5,000（可於大廳自訂 $0～$9,999,999），擊殺與撿取場上現金可解鎖重火力！</p>
           </div>
           <div class="shop-cash-box">
             可用資金：<strong id="shop-cash-val">$5,000</strong>
